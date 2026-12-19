@@ -10,7 +10,6 @@ import { apps } from './applications.js'
 import { reports } from './reports.js'
 import { errors, send, fail } from './http.js'
 export const app = express()
-if (production) app.set('trust proxy', 1)
 app.use(
   helmet(),
   cors({ origin: APP_ORIGIN, credentials: true }),
@@ -38,8 +37,7 @@ app.use('/api/applications', apps)
 app.use('/api', reports)
 app.use('/api', () => fail(404, 'Unknown endpoint'))
 if (production) {
-  const dist = path.resolve(import.meta.dirname, '../../client/dist')
-  app.use(express.static(dist))
-  app.get('/{*path}', (req, res) => res.sendFile(path.join(dist, 'index.html')))
+  app.use(express.static('client/dist'))
+  app.get('/{*path}', (req, res) => res.sendFile(path.resolve('client/dist/index.html')))
 }
 app.use(errors)
