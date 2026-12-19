@@ -42,24 +42,29 @@ export default function Plot({ rows, end = day() }) {
           <AreaChart data={data} margin={{ left: -29, right: 14, top: 8 }}>
             <defs>
               <linearGradient id="fill" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#7363ff" stopOpacity=".36" />
-                <stop offset="100%" stopColor="#7363ff" stopOpacity=".015" />
+                <stop offset="0%" stopColor="var(--activity)" stopOpacity=".32" />
+                <stop offset="100%" stopColor="var(--activity)" stopOpacity=".015" />
               </linearGradient>
             </defs>
             <CartesianGrid vertical={false} stroke="var(--line)" strokeDasharray="4 4" />
             <XAxis
               dataKey="date"
+              tick={{ fill: 'var(--muted)' }}
               tickFormatter={(d) => format(d)}
               tickMargin={10}
               minTickGap={23}
             />
-            <YAxis allowDecimals={false} />
-            <Tooltip contentStyle={tooltip} labelFormatter={(d) => format(d)} />
+            <YAxis allowDecimals={false} tick={{ fill: 'var(--muted)' }} />
+            <Tooltip
+              contentStyle={tooltip}
+              itemStyle={{ color: 'var(--ink)' }}
+              labelFormatter={(d) => format(d)}
+            />
             <Area
               type="monotone"
               name="Applications"
               dataKey="count"
-              stroke="#7160ff"
+              stroke="var(--activity)"
               strokeWidth={2.7}
               fill="url(#fill)"
               isAnimationActive={!reduced}

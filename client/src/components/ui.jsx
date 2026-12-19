@@ -5,7 +5,7 @@ import { motion } from 'framer-motion'
 import { statuses } from '../../../shared/schema'
 export const AppContext = createContext(null)
 export const useApp = () => useContext(AppContext)
-export const colors = ['#919bb3', '#6659f4', '#f3a42d', '#3295ef', '#12b887', '#ef637b', '#aa77d8']
+export const colors = statuses.map((status) => `var(--${status.toLowerCase()})`)
 export const tone = (s) => colors[statuses.indexOf(s)] || colors[s === 'Preparation' ? 6 : 1]
 export const format = (date, opts = { month: 'short', day: 'numeric' }) =>
   new Date(date.length === 10 ? date + 'T12:00' : date).toLocaleDateString('en-US', opts)
@@ -30,9 +30,26 @@ export function Brand() {
 export function Theme() {
   const { dark, toggle } = useApp()
   return (
-    <button className="icon" aria-label={dark ? 'Light mode' : 'Dark mode'} onClick={toggle}>
-      {dark ? <Sun /> : <Moon />}
-    </button>
+    <div className="theme-picker" role="group" aria-label="Appearance">
+      <button
+        type="button"
+        aria-label="Light mode"
+        title="Light mode"
+        aria-pressed={!dark}
+        onClick={dark ? toggle : undefined}
+      >
+        <Sun />
+      </button>
+      <button
+        type="button"
+        aria-label="Dark mode"
+        title="Dark mode"
+        aria-pressed={dark}
+        onClick={!dark ? toggle : undefined}
+      >
+        <Moon />
+      </button>
+    </div>
   )
 }
 export function Badge({ value }) {

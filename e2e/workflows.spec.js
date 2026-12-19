@@ -1,4 +1,7 @@
 import { test, expect } from '@playwright/test'
+import path from 'node:path'
+const screenshotDir = process.env.SCREENSHOT_DIR || 'docs/screenshots'
+
 test('demo lifecycle, responsive navigation and persistence', async ({ page }) => {
   const errors = []
   page.on('pageerror', (err) => errors.push(err.message))
@@ -8,7 +11,7 @@ test('demo lifecycle, responsive navigation and persistence', async ({ page }) =
   const button = (name) => page.getByRole('button', { name, exact: true }).first()
   const shot = async (name) => {
     await page.waitForTimeout(550)
-    await page.screenshot({ path: 'docs/screenshots/' + name + '.png' })
+    await page.screenshot({ path: path.join(screenshotDir, name + '.png') })
   }
   await page.setViewportSize({ width: 1440, height: 980 })
   await page.goto('/')
@@ -47,7 +50,7 @@ test('demo lifecycle, responsive navigation and persistence', async ({ page }) =
   await button('Close').click()
   await button('Dark mode').click()
   await page.reload()
-  await expect(button('Light mode')).toBeVisible()
+  await expect(button('Dark mode')).toHaveAttribute('aria-pressed', 'true')
   await shot('dark')
   await button('Light mode').click()
   for (const width of [820, 390]) {
@@ -72,6 +75,27 @@ test('demo lifecycle, responsive navigation and persistence', async ({ page }) =
     }
   }
   expect(errors).toEqual([])
+})
+test('explicit theme overrides the device and keeps chart labels readable after reload', async ({
+  page,
+}) => {
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await page.goto('/')
+  const light = page.getByRole('button', { name: 'Light mode' })
+  const dark = page.getByRole('button', { name: 'Dark mode' })
+  const label = page.locator('.recharts-cartesian-axis-tick-value').first()
+  const panel = page.locator('.charts .panel').first()
+  await expect(light).toHaveAttribute('aria-pressed', 'true')
+  await expect(panel).toHaveCSS('background-color', 'rgb(255, 255, 255)')
+  await expect(label).toHaveCSS('fill', 'rgb(86, 97, 122)')
+  await dark.click()
+  await expect(panel).toHaveCSS('background-color', 'rgb(25, 29, 36)')
+  await expect(label).toHaveCSS('fill', 'rgb(178, 187, 204)')
+  await light.click()
+  await expect(light).toHaveAttribute('aria-pressed', 'true')
+  await page.reload()
+  await expect(light).toHaveAttribute('aria-pressed', 'true')
+  await expect(panel).toHaveCSS('background-color', 'rgb(255, 255, 255)')
 })
 test('pointer drag and rollback on a failed status request', async ({ page }) => {
   await page.goto('/')

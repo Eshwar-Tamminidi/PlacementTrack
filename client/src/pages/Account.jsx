@@ -93,7 +93,7 @@ export function Auth({ mode }) {
   )
 }
 export function Settings() {
-  const { user, logout } = useApp()
+  const { user, logout, dark } = useApp()
   return (
     <div className="two">
       <section className="panel stack">
@@ -101,7 +101,7 @@ export function Settings() {
         <p>{user.email}</p>
         <AccountForm mode="profile" />
         <div className="between">
-          Theme <Theme />
+          <span>Theme · {dark ? 'Dark' : 'Light'}</span> <Theme />
         </div>
         <a className="secondary" href="/api/applications/export" download>
           <Download />

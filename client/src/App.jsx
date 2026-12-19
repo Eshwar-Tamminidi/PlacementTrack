@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, lazy, Suspense } from 'react'
+import { useState, useEffect, useLayoutEffect, useRef, lazy, Suspense } from 'react'
 import { Routes, Route, Navigate, useNavigate } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { api, loadRecords } from './api'
@@ -33,7 +33,7 @@ export default function App() {
     clearTimeout(timer.current)
     timer.current = setTimeout(() => say(''), 3500)
   }
-  useEffect(() => {
+  useLayoutEffect(() => {
     document.documentElement.classList.toggle('dark', dark)
     localStorage.theme = dark ? 'dark' : 'light'
   }, [dark])
