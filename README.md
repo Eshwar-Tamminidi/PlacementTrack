@@ -195,10 +195,10 @@ The UI loads a user's full history in batches, suitable for personal job searche
 
 ## AI development experience
 
-Codex assisted with the implementation, shared schemas, UI, test authoring, debugging, local execution, screenshots and documentation. During verification, an incompatible testing dependency was pinned, the Calendar test was scoped to the intended navigation link, and chart code was split out of the initial bundle. The dashboard uses explicit rules, with no model inference.
+I used Codex for the initial implementation, testing, debugging and documentation. One issue surfaced during browser testing when Playwright found three links named Calendar. Scoping the test to the sidebar made the intended navigation path explicit. Loading the charts separately also reduced the initial JavaScript bundle.
 
-**Frigga Code0 — to be completed personally by Eshwar**
+### Frigga Code0 review plan
 
-Code0 has not been used in this implementation. Follow [CODE0_TASKS.md](CODE0_TASKS.md) and add dates, actual prompts, accepted or rejected advice, validation and relevant commits here after completing the activities.
+I plan to use the Frigga Code0 extension in VS Code to review validation, analytics, form accessibility, database queries and test coverage. My [review checklist](CODE0_TASKS.md) includes a prompt and an independent verification step for each area.
 
 [Interview walkthrough and 25 questions](PROJECT_EXPLANATION.md)

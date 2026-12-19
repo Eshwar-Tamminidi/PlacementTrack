@@ -1,6 +1,6 @@
-# Personal Code0 assessment log
+# PlacementTrack · Frigga Code0 review checklist
 
-Eshwar Chowdary T should complete 3–5 activities personally in the Frigga Code0 VS Code extension. These are proposed prompts. No Code0 interaction is claimed. Open this folder in VS Code, select the relevant files, provide the prompt in Code0, review the diff, and record what actually happened. Keep .env and real application data out of prompts. Reject suggestions you cannot justify. Use a separate commit for each accepted change.
+I plan to complete 3–5 reviews using the Frigga Code0 extension in VS Code. For each review, I’ll compare the suggestion with the existing implementation, verify the behavior independently and record my decision. I’ll use sample data and keep secrets out of the prompts.
 
 ## 1. Request validation review
 
