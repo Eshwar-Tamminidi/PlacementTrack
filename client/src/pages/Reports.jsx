@@ -14,7 +14,7 @@ import {
   Plus,
 } from 'lucide-react'
 import { lazy, Suspense } from 'react'
-import { useApp, colors } from '../components/ui'
+import { useApp, colors, Empty } from '../components/ui'
 import { metrics, day, events, matches } from '../../../shared/logic'
 import { Rows } from './Applications'
 import { EventList } from './Schedule'

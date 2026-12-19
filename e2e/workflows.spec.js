@@ -97,6 +97,21 @@ test('pointer drag and rollback on a failed status request', async ({ page }) =>
   await expect(page.getByText('Test outage')).toBeVisible()
   await expect(select).toHaveValue('Applied')
 })
+test('Analytics handles empty date ranges and restores demo data', async ({ page }) => {
+  const errors = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  await page.goto('/')
+  await page.getByText('Explore demo').click()
+  await expect(page.locator('.stat b').first()).toHaveText('25')
+  await page.getByRole('link', { name: 'Analytics' }).click()
+  const submissions = page.getByText(/of 23 submitted applications/).first()
+  await expect(submissions).toBeVisible()
+  await page.getByLabel('To', { exact: true }).fill('2000-01-01')
+  await expect(page.getByText('No submitted applications').first()).toBeVisible()
+  await page.getByRole('button', { name: 'All time' }).click()
+  await expect(submissions).toBeVisible()
+  expect(errors).toEqual([])
+})
 test('registration, scheduling, export, sign out and login', async ({ page }) => {
   const email = crypto.randomUUID() + '@example.org',
     password = crypto.randomUUID()
@@ -108,6 +123,9 @@ test('registration, scheduling, export, sign out and login', async ({ page }) =>
   await field('Confirm password').fill(password)
   await page.getByText('Create account', { exact: true }).click()
   await expect(page.locator('.stat b').first()).toHaveText('0')
+  await page.getByRole('link', { name: 'Analytics' }).click()
+  await expect(page.getByText('No submitted applications').first()).toBeVisible()
+  await page.getByRole('link', { name: 'Overview' }).click()
   await page.getByRole('button', { name: 'Add application' }).first().click()
   await field('Company').fill('Maple')
   await field('Job title').fill('Designer')
