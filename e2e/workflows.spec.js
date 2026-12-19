@@ -28,6 +28,12 @@ test('demo lifecycle, responsive navigation and persistence', async ({ page }) =
   await expect(total).toHaveText('26')
   await page.getByText('Test Ocean', { exact: true }).first().click()
   await button('Edit').click()
+  await page.getByText('Job details', { exact: true }).click()
+  const editorControls = page.locator('dialog .field :is(input, select):visible')
+  const heights = await editorControls.evaluateAll((controls) =>
+    controls.map((control) => control.offsetHeight),
+  )
+  expect([...new Set(heights)]).toEqual([40])
   await page.getByLabel('Job title', { exact: true }).fill('Platform designer')
   await button('Save changes').click()
   await expect(page.getByText('Platform designer')).toBeVisible()
@@ -191,4 +197,114 @@ test('phone landing, preview filters and expired session recovery', async ({ pag
   await page.getByText('Save application').click()
   await expect(page).toHaveURL(/login$/)
   await expect(page.getByText('Welcome back')).toBeVisible()
+})
+
+test('calendar lists page by ten and pipeline stages page independently by five', async ({
+  page,
+}) => {
+  const password = crypto.randomUUID()
+  const registration = await page.request.post('/api/auth/register', {
+    headers: { 'X-PlacementTrack': '1' },
+    data: {
+      name: 'Sam Lee',
+      email: crypto.randomUUID() + '@example.org',
+      password,
+      confirm: password,
+    },
+  })
+  expect(registration.ok()).toBeTruthy()
+  const today = await page.evaluate(() => new Date().toLocaleDateString('sv-SE'))
+  for (let i = 1; i <= 22; i++) {
+    const response = await page.request.post('/api/applications', {
+      headers: { 'X-PlacementTrack': '1' },
+      data: {
+        company: 'Example ' + i,
+        title: 'Developer',
+        priority: 'Medium',
+        status: i <= 11 ? 'Applied' : 'Saved',
+        date: today,
+        followUp: today,
+      },
+    })
+    expect(response.ok()).toBeTruthy()
+  }
+  const turn = async (area, direction = 'Next') =>
+    area.getByRole('button', { name: direction + ' page' }).click()
+  await page.goto('/applications')
+  const applications = page.getByRole('navigation', { name: 'Applications pagination' })
+  await turn(applications)
+  await expect(applications.getByText('2 / 3')).toBeVisible()
+  await page.getByLabel('Search applications').fill('Example')
+  await expect(applications.getByText('1 / 3')).toBeVisible()
+  await page.goto('/calendar')
+  const month = page.getByRole('region', { name: 'Month tasks' })
+  const agenda = page.getByRole('region', { name: 'Agenda & overdue' })
+  await expect(month.locator('.event')).toHaveCount(10)
+  await turn(month)
+  await expect(month.getByText('2 / 3')).toBeVisible()
+  await expect(agenda.getByText('1 / 3')).toBeVisible()
+  await turn(agenda)
+  await turn(agenda)
+  await expect(agenda.locator('.event')).toHaveCount(2)
+  await expect(agenda.getByRole('button', { name: 'Next page' })).toBeDisabled()
+  await page.getByText('+20 more').click()
+  await expect(page.locator('.tasks').first().locator('.event')).toHaveCount(10)
+  await page.getByText('All month').click()
+  await expect(month.getByText('1 / 3')).toBeVisible()
+  await page.getByLabel('Next month').click()
+  await expect(month.getByText('No events scheduled.')).toBeVisible()
+  await expect(agenda.getByText('3 / 3')).toBeVisible()
+  await page.setViewportSize({ width: 390, height: 844 })
+  await turn(agenda, 'Previous')
+  await expect(agenda.locator('.event')).toHaveCount(10)
+  await page.goto('/pipeline')
+  const column = (name) => page.getByRole('region', { name, exact: true })
+  const applied = column('Applied')
+  const saved = column('Saved')
+  await expect(applied.locator('.job')).toHaveCount(5)
+  await expect(page.getByLabel('All statuses')).toHaveCSS('height', '40px')
+  await expect(page.locator('.toolbar .search')).toHaveCSS('height', '40px')
+  await turn(applied)
+  await expect(applied.getByText('2 / 3')).toBeVisible()
+  await turn(applied)
+  await expect(applied.locator('.job')).toHaveCount(1)
+  await expect(saved.locator('.job')).toHaveCount(5)
+  await page.getByLabel('Search applications').fill('Example')
+  await expect(applied.getByText('1 / 3')).toBeVisible()
+  await turn(applied)
+  await turn(applied)
+  await applied.locator('select').selectOption('Interview')
+  await expect(page.getByText('Moved to Interview')).toBeVisible()
+  await expect(applied.locator('.job')).toHaveCount(5)
+  await expect(applied.getByText('2 / 2')).toBeVisible()
+  await expect(applied.getByRole('button', { name: 'Next page' })).toBeDisabled()
+  await turn(saved)
+  await turn(saved)
+  await expect(saved.locator('.job')).toHaveCount(1)
+})
+
+test('navigation stays at the top while scrolling on desktop and mobile', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 })
+  await page.goto('/')
+  const landing = page.locator('.landing > header')
+  await landing.getByRole('link', { name: 'Features' }).click()
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0)
+  expect((await landing.boundingBox()).y).toBe(0)
+  expect((await page.locator('#features').boundingBox()).y).toBeGreaterThanOrEqual(
+    (await landing.boundingBox()).height,
+  )
+  await page.getByText('Explore demo').click()
+  await expect(page.locator('.stat b').first()).toHaveText('25')
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 720 })
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0)
+    expect((await page.locator('.top').boundingBox()).y).toBe(0)
+    await page.getByRole('button', { name: 'Profile menu' }).click()
+    await expect(page.getByText('Profile & settings')).toBeInViewport()
+    await page.keyboard.press('Escape')
+  }
+  await page.getByRole('button', { name: 'Open menu' }).click()
+  await expect(page.getByRole('link', { name: 'Applications' })).toBeInViewport()
+  await page.getByRole('button', { name: 'Close menu' }).click()
 })

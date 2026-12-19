@@ -13,6 +13,7 @@ import { GripVertical } from 'lucide-react'
 import { statuses } from '../../../shared/schema'
 import { events, matches } from '../../../shared/logic'
 import { Avatar, Badge, useApp, format } from '../components/ui'
+import { PagedList } from '../components/PagedList'
 import { Filters, Priority } from './Applications'
 function Card({ a }) {
   const { details, move, pending } = useApp()
@@ -63,15 +64,15 @@ function Card({ a }) {
 function Column({ status, items }) {
   const { setNodeRef, isOver } = useDroppable({ id: status })
   return (
-    <div ref={setNodeRef} className={'column ' + (isOver ? 'over' : '')}>
+    <section aria-label={status} ref={setNodeRef} className={'column ' + (isOver ? 'over' : '')}>
       <div className="between">
         <Badge value={status} />
         {items.length}
       </div>
-      {items.map((a) => (
-        <Card a={a} key={a._id} />
-      ))}
-    </div>
+      <PagedList label={status} items={items} pageSize={5}>
+        {(visible) => visible.map((a) => <Card a={a} key={a._id} />)}
+      </PagedList>
+    </section>
   )
 }
 export function Pipeline() {
@@ -79,6 +80,7 @@ export function Pipeline() {
   const [f, set] = useState({}),
     [drag, setDrag] = useState(null)
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }))
+  const filterKey = JSON.stringify(f)
   return (
     <div className="stack">
       <Filters {...{ f, set }} />
@@ -94,7 +96,7 @@ export function Pipeline() {
         <div className="board">
           {statuses.map((status) => (
             <Column
-              key={status}
+              key={status + filterKey}
               status={status}
               items={rows.filter((a) => a.status === status && matches(a, f))}
             />

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { ChevronLeft, ChevronRight, ExternalLink } from 'lucide-react'
 import { events, day } from '../../../shared/logic'
 import { useApp, Empty, format, time, Badge } from '../components/ui'
+import { PagedList } from '../components/PagedList'
 export function EventList({ list }) {
   const { rows, details, now } = useApp()
   return list.length ? (
@@ -51,13 +52,36 @@ export function EventList({ list }) {
     <Empty>No events scheduled.</Empty>
   )
 }
+function TaskPanel({ title, items, children }) {
+  return (
+    <section className="panel tasks" aria-label={title}>
+      <div className="between">
+        <h2>
+          {title} <small>({items.length})</small>
+        </h2>
+        {children}
+      </div>
+      <PagedList label={title} items={items}>
+        {(visible) => <EventList list={visible} />}
+      </PagedList>
+    </section>
+  )
+}
 export function Calendar() {
   const { rows, now, details } = useApp()
   const [date, set] = useState(day(now))
+  const [singleDay, setSingleDay] = useState(false)
   const list = events(rows, now)
-  const first = new Date(date.slice(0, 7) + '-01T12:00')
+  const monthKey = date.slice(0, 7)
+  const period = singleDay ? date : monthKey
+  const first = new Date(monthKey + '-01T12:00')
+  function selectDay(value) {
+    set(value)
+    setSingleDay(true)
+  }
   function month(delta) {
     set(day(new Date(first.getFullYear(), first.getMonth() + delta, 1)))
+    setSingleDay(false)
   }
   return (
     <div className="stack">
@@ -68,7 +92,7 @@ export function Calendar() {
             <button className="icon" aria-label="Previous month" onClick={() => month(-1)}>
               <ChevronLeft />
             </button>
-            <button className="secondary" onClick={() => set(day(now))}>
+            <button className="secondary" onClick={() => selectDay(day(now))}>
               Today
             </button>
             <button className="icon" aria-label="Next month" onClick={() => month(1)}>
@@ -82,6 +106,7 @@ export function Calendar() {
           ))}
           {Array.from({ length: 42 }, (_, i) => {
             const d = day(first, i - first.getDay())
+            const onDay = list.filter((e) => e.date === d)
             return (
               <div
                 key={d}
@@ -90,24 +115,27 @@ export function Calendar() {
                   (d.slice(0, 7) !== date.slice(0, 7) ? 'muted' : '')
                 }
               >
-                <button aria-label={d} aria-pressed={date === d} onClick={() => set(d)}>
+                <button aria-label={d} aria-pressed={date === d} onClick={() => selectDay(d)}>
                   {Number(d.slice(-2))}
                 </button>
-                {list
-                  .filter((e) => e.date === d)
-                  .map((e) => (
-                    <button
-                      key={e.id}
-                      title={e.label + ' · ' + e.company + (e.overdue ? ' · Overdue' : '')}
-                      onClick={() => details(rows.find((a) => a._id === e.application))}
-                    >
-                      <Badge value={e.label} />
-                      <span className={e.overdue ? 'error' : ''}>
-                        {e.overdue ? 'Overdue · ' : ''}
-                        {e.company}
-                      </span>
-                    </button>
-                  ))}
+                {onDay.slice(0, 2).map((e) => (
+                  <button
+                    key={e.id}
+                    title={e.label + ' · ' + e.company + (e.overdue ? ' · Overdue' : '')}
+                    onClick={() => details(rows.find((a) => a._id === e.application))}
+                  >
+                    <Badge value={e.label} />
+                    <span className={e.overdue ? 'error' : ''}>
+                      {e.overdue ? 'Overdue · ' : ''}
+                      {e.company}
+                    </span>
+                  </button>
+                ))}
+                {onDay.length > 2 && (
+                  <button className="link" onClick={() => selectDay(d)}>
+                    +{onDay.length - 2} more
+                  </button>
+                )}
               </div>
             )
           })}
@@ -117,18 +145,22 @@ export function Calendar() {
           type="date"
           aria-label="Choose day"
           value={date}
-          onChange={(e) => e.target.value && set(e.target.value)}
+          onChange={(e) => e.target.value && selectDay(e.target.value)}
         />
       </section>
       <div className="two">
-        <section className="panel">
-          <h2>{format(date, { dateStyle: 'long' })}</h2>
-          <EventList list={list.filter((e) => e.date === date)} />
-        </section>
-        <section className="panel">
-          <h2>Agenda & overdue</h2>
-          <EventList list={list.filter((e) => !e.past || e.overdue)} />
-        </section>
+        <TaskPanel
+          key={period}
+          title={singleDay ? format(date, { dateStyle: 'long' }) : 'Month tasks'}
+          items={list.filter((e) => e.date.startsWith(period))}
+        >
+          {singleDay && (
+            <button className="link" onClick={() => setSingleDay(false)}>
+              All month
+            </button>
+          )}
+        </TaskPanel>
+        <TaskPanel title="Agenda & overdue" items={list.filter((e) => !e.past || e.overdue)} />
       </div>
     </div>
   )

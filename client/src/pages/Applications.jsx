@@ -1,13 +1,7 @@
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import {
-  Search,
-  SlidersHorizontal,
-  Ellipsis,
-  ArrowUpDown,
-  ChevronLeft,
-  ChevronRight,
-} from 'lucide-react'
+import { Search, SlidersHorizontal, Ellipsis, ArrowUpDown } from 'lucide-react'
+import { PagedList } from '../components/PagedList'
 import { statuses, priorities, modes, types, sources } from '../../../shared/schema'
 import { matches } from '../../../shared/logic'
 import { useApp, Avatar, Badge, format, Empty } from '../components/ui'
@@ -140,8 +134,7 @@ export function Applications() {
   const { rows } = useApp()
   const [params, setParams] = useSearchParams()
   const f = Object.fromEntries(params)
-  const [page, pageTo] = useState(1),
-    [sort, sortBy] = useState('date'),
+  const [sort, sortBy] = useState('date'),
     [dir, direction] = useState(-1)
   const filtered = rows
     .filter((a) => matches(a, f))
@@ -152,17 +145,9 @@ export function Applications() {
           ? priorities.indexOf(a.priority) - priorities.indexOf(b.priority)
           : a[sort].localeCompare(b[sort])),
     )
-  const pages = Math.max(1, Math.ceil(filtered.length / 10)),
-    current = Math.min(pages, page)
   return (
     <section className="panel stack">
-      <Filters
-        f={f}
-        set={(v) => {
-          setParams(v, { replace: true })
-          pageTo(1)
-        }}
-      />
+      <Filters f={f} set={(v) => setParams(v, { replace: true })} />
       <div className="between">
         <p>{filtered.length} applications</p>
         <div className="flex items-center">
@@ -184,26 +169,9 @@ export function Applications() {
         <span>Status</span>
         <span>Priority</span>
       </div>
-      <Rows rows={filtered.slice(current * 10 - 10, current * 10)} />
-      <div className="end">
-        <button
-          className="icon"
-          aria-label="Previous page"
-          disabled={current === 1}
-          onClick={() => pageTo(current - 1)}
-        >
-          <ChevronLeft />
-        </button>
-        {current} / {pages}
-        <button
-          className="icon"
-          aria-label="Next page"
-          disabled={current === pages}
-          onClick={() => pageTo(current + 1)}
-        >
-          <ChevronRight />
-        </button>
-      </div>
+      <PagedList key={params.toString()} label="Applications" items={filtered} showSingle>
+        {(visible) => <Rows rows={visible} />}
+      </PagedList>
     </section>
   )
 }
